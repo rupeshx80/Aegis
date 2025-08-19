@@ -1,7 +1,6 @@
 import app from "./app";
 import prisma from "./config/db";
 
-
 const PORT = process.env.PORT ?? 4000;
 
 async function main() {

@@ -8,3 +8,93 @@ datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
 }
+
+model Tenant {
+id String @id @default(cuid())
+name String @unique
+createdAt DateTime @default(now())
+users User[]
+}
+
+model User {
+id String @id @default(cuid())
+tenantId String
+email String @unique
+passwordHash String
+role String
+pubkey String? //for WebAuthn or SSH-style pubkeys
+mfaSecret String? //TOTP secret(encrypted)
+status String @default("active") //for security check
+riskScore Int @default(0)  //for security check
+createdAt DateTime @default(now())
+updatedAt DateTime @updatedAt
+devices Device[]
+apiKeys ApiKey[]
+refreshTokens RefreshToken[]
+tenant Tenant @relation(fields: [tenantId], references: [id])
+@@index([tenantId])
+}
+
+model Device {
+id String @id @default(cuid())
+userId String
+name String
+fpHash String // fingerprint hash
+lastSeenIp String?
+lastSeenAt DateTime?
+createdAt DateTime @default(now())
+user User @relation(fields: [userId], references: [id])
+@@index([userId])
+@@index([fpHash])
+}
+
+model ApiKey {
+id String @id @default(cuid())
+userId String
+prefix String @unique // Showable part
+hash String // Full HMAC/SHA256 hash
+scope String // e.g. "read:secrets write:secrets"
+expiresAt DateTime?
+status String @default("active")
+createdAt DateTime @default(now())
+user User @relation(fields: [userId], references: [id])
+@@index([userId])
+}
+
+
+model JwksKey {
+kid String @id // key id
+alg String
+publicJwk Json
+privateJwk Json // encrypted at rest; or keep out of DB and use KMS
+createdAt DateTime @default(now())
+active Boolean @default(false)
+}
+
+model RefreshToken {
+id String @id @default(cuid())
+userId String
+jti String @unique //jwt id of the refresh token
+parentJti String? //for rotation tree
+hash String //hashed refresh token value
+familyId String //to revoke family on replay
+issuedAt DateTime @default(now())
+expiresAt DateTime
+revokedAt DateTime?
+replacedByJti String?
+reason String? //like replay_detected, user_logout
+user User @relation(fields: [userId], references: [id])
+@@index([userId])
+@@index([familyId])
+}
+
+model AuthActivity {
+id String @id @default(cuid())
+userId String?
+tenantId String?
+type String //like login_success, login_failed, token_refresh, logout
+ip String?
+userAgent String?
+metadata Json?
+createdAt DateTime @default(now())
+}
