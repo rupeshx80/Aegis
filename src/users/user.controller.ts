@@ -1,5 +1,6 @@
+import jwt  from "jsonwebtoken";
 import prisma from "../config/db";
-import { hashPassword } from "../packages/identity/services/password.service";
+import { hashPassword, verifyPassword } from "../packages/identity/services/password.service";
 import { logger } from "../utils/logger";
 
 interface userInput {
@@ -14,6 +15,13 @@ interface TenantInput {
     id?: string; 
     name: string;
 }
+
+interface LoginInput {
+  email: string;
+  password: string;
+  tenantId: string;
+}
+
 
 export async function createUser(data: userInput) {
     try {
@@ -116,3 +124,7 @@ export async function createTenant(data: TenantInput) {
         throw error;
     }
 }
+
+// export async function loginUser(data:LoginInput){
+//     
+// }
