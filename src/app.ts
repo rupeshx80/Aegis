@@ -6,6 +6,7 @@ import path from 'path';
 import bodyParser from "body-parser";
 
 import userRouter from "./users/routes/user.routes"
+import jwksRouter from "./packages/identity/routes/keys.router"
 const app = express();
 
 
@@ -25,7 +26,7 @@ app.use(cors({
 
 app.use(express.json({ limit: "100mb" }));
 
-
+app.use("/api/v1/keys", jwksRouter);
 app.use("/api/v1/users", userRouter)
 
 
